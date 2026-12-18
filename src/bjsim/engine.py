@@ -39,10 +39,6 @@ def _play_hand(
     is_split_ace: bool,
     hand_count: list[int],
 ) -> list[dict]:
-    if is_split_ace:
-        cards = cards + [shoe.draw()]
-        return [{"cards": cards, "bet_mult": bet_mult, "busted": is_bust(cards)}]
-
     while True:
         can_double = len(cards) == 2 and (not from_split or rules.double_after_split)
         is_pair = len(cards) == 2 and cards[0] == cards[1]
@@ -51,7 +47,12 @@ def _play_hand(
             and hand_count[0] < rules.max_hands
             and (cards[0] != 11 or not from_split or rules.resplit_aces)
         )
-        action = decide_action(cards, dealer_up, can_double, can_split)
+        # The split already dealt one card to each ace. Only a legal
+        # resplit can continue the hand.
+        if is_split_ace:
+            action = "P" if can_split else "S"
+        else:
+            action = decide_action(cards, dealer_up, can_double, can_split)
 
         if action == "H":
             cards = cards + [shoe.draw()]
